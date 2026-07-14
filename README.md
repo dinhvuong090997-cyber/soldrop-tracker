@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SolDrop Tracker
 
-## Getting Started
+A local-first dashboard that reads a Solana wallet's on-chain history and works out,
+by itself, which protocol tasks that wallet has already completed.
 
-First, run the development server:
+Airdrop farming means juggling a dozen protocols, each with its own qualifying actions.
+People track this in spreadsheets and memory, then miss the one action they needed.
+SolDrop turns it into a single checklist where the on-chain half fills itself in.
+
+**Read-only.** It takes a wallet address, never a key. It cannot sign, move, or spend anything.
+
+## How the auto-verification works
+
+One scan per wallet, then every task resolves locally against that snapshot:
+
+1. Walk back through signature pages until we have 40 *successful* transactions.
+   (Bot wallets can fail 39 of their last 40 — reading only the first page would leave
+   us with almost nothing to go on.)
+2. Fetch each transaction and collect every program ID it touched, including inner
+   instructions — that is where a Jupiter route actually shows up.
+3. Read SOL balance and token accounts.
+
+A task like "Swap on Jupiter" is then just: is Jupiter's program ID in that set?
+
+Verified against real mainnet wallets: a wallet that swaps on Jupiter reports Jupiter
+and not Kamino; a wallet that lends on Kamino reports the reverse.
+
+Off-chain tasks (follow on X, join a Discord) can't be proven from the chain, so those
+stay manual checkboxes, stored in your browser.
+
+## Running it
 
 ```bash
+npm install
+cp .env.example .env.local   # then add your RPC URL
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### RPC
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The default public endpoint (`api.mainnet-beta.solana.com`) throttles hard and Solana
+documents it as unsuitable for production — a few scans will get you rate-limited.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Get a free key at [dashboard.helius.dev](https://dashboard.helius.dev) and set:
 
-## Learn More
+```
+SOLANA_RPC_URL="https://mainnet.helius-rpc.com/?api-key=YOUR_KEY"
+```
 
-To learn more about Next.js, take a look at the following resources:
+Note: free plans across most providers reject JSON-RPC *batch* requests, so this
+codebase deliberately fetches transactions one at a time with bounded concurrency
+rather than using `getParsedTransactions()`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Adding a protocol
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Add an entry to `src/lib/protocols.ts`. On-chain tasks carry a `check`:
 
-## Deploy on Vercel
+| Check | Verifies |
+|---|---|
+| `program_interaction` | The wallet has used a given program |
+| `token_held` | The wallet holds a given mint |
+| `min_sol_balance` | SOL balance is at least N |
+| `min_tx_count` | The wallet has at least N transactions |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Tasks with no `check` become manual checkboxes.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Limits
+
+- Program detection reaches back 40 successful transactions, not the whole history.
+  A protocol used long ago and never since can be missed. This under-reports a wallet;
+  it never claims a task is done when it isn't.
+- `min_tx_count` counts only the signatures we walked, so it is a floor.
+
+## Stack
+
+Next.js 16, TypeScript, Tailwind, `@solana/web3.js`.
