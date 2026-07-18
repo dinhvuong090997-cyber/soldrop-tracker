@@ -289,7 +289,7 @@ export default function Home() {
           <AddProtocolForm onAdd={addProtocol} />
         </div>
 
-        <footer className="mt-10 space-y-1 text-xs text-neutral-600">
+        <footer className="mt-10 space-y-2 text-xs text-neutral-600">
           <p>⛓ = verified on-chain automatically. Checkboxes are yours to tick, and stay in this browser.</p>
           {snapshot && (
             <p>
@@ -297,6 +297,17 @@ export default function Home() {
               {snapshot.scannedTxs} transactions
             </p>
           )}
+          <p className="border-t border-white/5 pt-3">
+            Built by{" "}
+            <a
+              href="https://github.com/dinhvuong090997-cyber"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="brand-gradient-text font-semibold hover:brightness-125 focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-purple/50"
+            >
+              fiaboo
+            </a>
+          </p>
         </footer>
       </div>
     </main>
