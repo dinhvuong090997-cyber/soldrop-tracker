@@ -25,6 +25,8 @@ export type Protocol = {
   /** ISO date; surfaced as a deadline reminder when present */
   deadline?: string;
   tasks: Task[];
+  /** true for protocols the user added from the UI (stored in their browser) */
+  custom?: boolean;
 };
 
 /** One RPC scan of a wallet. Every check resolves against this, so we scan once. */

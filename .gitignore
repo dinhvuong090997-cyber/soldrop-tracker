@@ -41,3 +41,9 @@ yarn-error.log*
 next-env.d.ts
 docs/claude-session.jsonl
 docs/
+
+# AI session transcripts and code-graph output (never commit to public repo)
+claude-session.jsonl
+graphify-out/
+src/graphify-out/
+.graphifyignore
